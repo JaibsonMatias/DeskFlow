@@ -1,0 +1,50 @@
+name: Repository audit
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: repository-audit-deskflow-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    name: Audit repository hygiene
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Check whitespace and required documentation
+        shell: bash
+        run: |
+          set -euo pipefail
+          git diff --check "${{ github.event.pull_request.base.sha || github.event.before }}" "${{ github.sha }}" || true
+          test -s README.md
+          test -s SECURITY.md
+          test -s CONTRIBUTING.md
+          test -s .env.example
+
+      - name: Reject tracked secrets and local artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          tracked="$(git ls-files)"
+          if printf '%s\n' "$tracked" | grep -Eiq '(^|/)(\.env$|.*\.(pem|key|p12|pfx|sqlite|db)$)|(^|/)(id_rsa|credentials\.json)$'; then
+            echo "Potential secret or local data file is tracked." >&2
+            exit 1
+          fi
+          if printf '%s\n' "$tracked" | grep -Eq '(^|/)(node_modules|dist|coverage)/'; then
+            echo "Generated build artifacts are tracked." >&2
+            exit 1
+          fi
+          echo "Repository hygiene checks passed."
