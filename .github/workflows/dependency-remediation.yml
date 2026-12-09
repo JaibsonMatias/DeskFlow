@@ -40,15 +40,6 @@ jobs:
       - name: Regenerate lockfile
         run: pnpm install --no-frozen-lockfile
 
-      - name: Type check
-        run: pnpm check
-
-      - name: Unit and database tests
-        run: pnpm test
-
-      - name: Production build
-        run: pnpm build
-
       - name: Commit regenerated lockfile
         run: |
           if ! git diff --quiet -- package.json pnpm-lock.yaml; then
@@ -59,6 +50,14 @@ jobs:
             git push origin HEAD:security/remediate-dependency-vulnerabilities
           fi
 
+      - name: Type check
+        run: pnpm check
+
+      - name: Unit and database tests
+        run: pnpm test
+
+      - name: Production build
+        run: pnpm build
+
       - name: Security audit
         run: pnpm audit --audit-level moderate
-
