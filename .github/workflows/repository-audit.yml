@@ -1,0 +1,64 @@
+name: Repository audit
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: repository-audit-deskflow-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    name: Audit repository hygiene
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Check whitespace and required documentation
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE_SHA: ${{ github.event.before }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          CURRENT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            BASE_SHA="$PR_BASE_SHA"
+          else
+            BASE_SHA="$BEFORE_SHA"
+          fi
+          if [[ -n "$BASE_SHA" && ! "$BASE_SHA" =~ ^0+$ ]] && git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
+            git diff --check "$BASE_SHA" "$CURRENT_SHA"
+          else
+            git diff --check "$CURRENT_SHA^" "$CURRENT_SHA"
+          fi
+          test -s README.md
+          test -s SECURITY.md
+          test -s CONTRIBUTING.md
+          test -s .env.example
+
+      - name: Reject tracked secrets and local artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          tracked="$(git ls-files)"
+          if printf '%s\n' "$tracked" | grep -Eiq '(^|/)(\.env$|.*\.(pem|key|p12|pfx|sqlite|db)$)|(^|/)(id_rsa|credentials\.json)$'; then
+            echo "Potential secret or local data file is tracked." >&2
+            exit 1
+          fi
+          if printf '%s\n' "$tracked" | grep -Eq '(^|/)(node_modules|dist|coverage)/'; then
+            echo "Generated build artifacts are tracked." >&2
+            exit 1
+          fi
+          echo "Repository hygiene checks passed."
