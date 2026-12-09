@@ -1,0 +1,59 @@
+name: Remediate vulnerable dependencies
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - package.json
+      - pnpm-lock.yaml
+      - .github/workflows/dependency-remediation.yml
+  push:
+    branches:
+      - security/remediate-dependency-vulnerabilities
+    paths:
+      - package.json
+      - pnpm-lock.yaml
+      - .github/workflows/dependency-remediation.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependency-remediation-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.18.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies from committed lockfile
+        run: pnpm install --frozen-lockfile
+
+      - name: Type check
+        run: pnpm check
+
+      - name: Unit and database tests
+        run: pnpm test
+
+      - name: Production build
+        run: pnpm build
+
+      - name: Security audit
+        run: pnpm audit --audit-level moderate
