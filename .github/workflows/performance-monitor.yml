@@ -47,9 +47,9 @@ jobs:
           curl -fsSLo /tmp/kubectl "https://dl.k8s.io/release/${kubectl_version}/bin/linux/amd64/kubectl"
           curl -fsSLo /tmp/kubectl.sha256 "https://dl.k8s.io/release/${kubectl_version}/bin/linux/amd64/kubectl.sha256"
           echo "$(cat /tmp/kubectl.sha256)  /tmp/kubectl" | sha256sum --check
+          mkdir -p "$HOME/.local/bin"
           install -m 0755 /tmp/kubectl "$HOME/.local/bin/kubectl"
           export PATH="$HOME/.local/bin:$PATH"
-          mkdir -p "$HOME/.local/bin"
           kubectl kustomize k8s/overlays/k3d-dev > /tmp/deskflow-k3d-rendered.yaml
           grep -q 'kind: NetworkPolicy' /tmp/deskflow-k3d-rendered.yaml
           grep -q 'runAsNonRoot: true' /tmp/deskflow-k3d-rendered.yaml
