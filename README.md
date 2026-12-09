@@ -95,3 +95,9 @@ O banco SQLite é mantido em volume persistente e o Deployment permanece com uma
 2. Definir banco de dados compartilhado antes de habilitar múltiplas réplicas.
 3. Ampliar métricas de negócio, tracing e alertas.
 4. Expandir testes de integração para persistência e fluxos completos de atendimento.
+
+## Segurança e contribuição
+
+- Consulte [SECURITY.md](SECURITY.md) para reporte responsável de vulnerabilidades.
+- Consulte [CONTRIBUTING.md](CONTRIBUTING.md) para ambiente de desenvolvimento, testes e fluxo de Pull Request.
+- O CI executa auditoria de alterações e análise estática CodeQL para JavaScript/TypeScript.
