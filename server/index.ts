@@ -46,7 +46,7 @@ app.get("/api/metrics", (_req, res) => {
     "# TYPE deskflow_http_requests_total counter",
     `deskflow_http_requests_total ${httpRequestsTotal}`,
     "",
-  ].join("\\n"));
+  ].join("\n"));
 });
 app.use("/api/trpc", createExpressMiddleware({
   router: appRouter,
