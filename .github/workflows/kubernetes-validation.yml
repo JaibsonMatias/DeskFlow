@@ -1,0 +1,59 @@
+name: Kubernetes validation
+
+on:
+  pull_request:
+    paths:
+      - "k8s/**"
+      - "Dockerfile.k3d"
+      - "scripts/k3d-up.sh"
+      - "server/index.ts"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/kubernetes-validation.yml"
+  push:
+    branches: [main]
+    paths:
+      - "k8s/**"
+      - "Dockerfile.k3d"
+      - "scripts/k3d-up.sh"
+      - "server/index.ts"
+      - "package.json"
+      - "pnpm-lock.yaml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kubernetes-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.18.0
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Type check
+        run: pnpm check
+      - name: Unit tests
+        run: pnpm test
+      - name: Build frontend
+        run: pnpm build
+      - name: Validate Kubernetes manifests
+        run: |
+          kubectl kustomize k8s/overlays/k3d-dev > /tmp/deskflow-k3d.yaml
+          grep -q 'kind: Deployment' /tmp/deskflow-k3d.yaml
+          grep -q 'kind: NetworkPolicy' /tmp/deskflow-k3d.yaml
+          grep -q 'LOCAL_DEV_AUTH' /tmp/deskflow-k3d.yaml
+      - name: Build local image
+        run: docker build -f Dockerfile.k3d -t deskflow:ci .
