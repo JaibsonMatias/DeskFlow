@@ -113,6 +113,20 @@ describe("ticket procedures", () => {
     expect(dbMocks.createTicket).not.toHaveBeenCalled();
   });
 
+
+  it("rejects an invalid SLA date before touching persistence", async () => {
+    const caller = appRouter.createCaller(createContext());
+
+    await expect(caller.ticket.create({
+      title: "Data inválida",
+      description: "O valor de prazo não representa uma data.",
+      category: "Operação",
+      priority: "medium",
+      dueAt: new Date("invalid-date"),
+    })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    expect(dbMocks.createTicket).not.toHaveBeenCalled();
+  });
+
   it("creates a ticket with the authenticated actor and assignment", async () => {
     dbMocks.createTicket.mockResolvedValue(41);
     const caller = appRouter.createCaller(createContext());
