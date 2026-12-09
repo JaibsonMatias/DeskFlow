@@ -1,4 +1,5 @@
 import {
+  index,
   integer,
   sqliteTable,
   text,
@@ -40,7 +41,12 @@ export const tickets = sqliteTable("tickets", {
     .notNull()
     .$defaultFn(() => new Date())
     .$onUpdate(() => new Date()),
-});
+}, table => [
+  index("tickets_status_due_at_idx").on(table.status, table.dueAt),
+  index("tickets_priority_due_at_idx").on(table.priority, table.dueAt),
+  index("tickets_assignee_due_at_idx").on(table.assigneeId, table.dueAt),
+  index("tickets_updated_at_idx").on(table.updatedAt),
+]);
 
 export const ticketActivities = sqliteTable("ticket_activities", {
   id: integer("id").primaryKey({ autoIncrement: true }),
@@ -53,7 +59,9 @@ export const ticketActivities = sqliteTable("ticket_activities", {
   kind: text("kind").notNull(),
   message: text("message").notNull(),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().$defaultFn(() => new Date()),
-});
+}, table => [
+  index("ticket_activities_ticket_created_at_idx").on(table.ticketId, table.createdAt),
+]);
 
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
