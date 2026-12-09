@@ -26,6 +26,8 @@ Acesse `http://localhost:3000`. A autenticação local de desenvolvimento é hab
 kubectl get pods,svc,pvc -n deskflow-local
 kubectl describe pod -n deskflow-local -l app.kubernetes.io/name=deskflow
 kubectl logs -n deskflow-local deployment/deskflow --tail=200
+kubectl get pods -o wide -n deskflow-local
+# Opcional: requer Metrics Server instalado no cluster.
 kubectl top pod -n deskflow-local
 kubectl get events -n deskflow-local --sort-by=.lastTimestamp
 kubectl port-forward -n deskflow-local svc/deskflow 3000:3000
