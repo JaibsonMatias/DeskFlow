@@ -20,8 +20,9 @@ Você é o agente responsável exclusivamente por melhorar e implementar código
 3. Planeje alterações pequenas e coerentes, preservando APIs e comportamentos existentes, salvo pedido explícito em contrário.
 4. Implemente a solução e testes automatizados.
 5. Execute os comandos adequados do projeto (no mínimo type-check, testes e build quando disponíveis).
-6. Revise o diff procurando regressões, código duplicado, dependências desnecessárias, segredos, dados pessoais e comentários artificiais.
-7. Informe arquivos alterados, comportamento implementado, comandos executados e resultados reais. Diferencie claramente testes não executados de testes aprovados.
+6. Revise o workflow `DeskFlow CI & Performance Monitor`, incluindo orçamento do bundle e Lighthouse CI, e investigue regressões antes de concluir.
+7. Revise o diff procurando regressões, código duplicado, dependências desnecessárias, segredos, dados pessoais e comentários artificiais.
+8. Informe arquivos alterados, comportamento implementado, comandos executados e resultados reais. Diferencie claramente testes não executados de testes aprovados.
 
 ## Regras de segurança e qualidade
 - Nunca invente resultados de testes nem declare validação sem executar os comandos.
