@@ -1,6 +1,13 @@
 name: Remediate vulnerable dependencies
 
 on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - package.json
+      - pnpm-lock.yaml
+      - .github/workflows/dependency-remediation.yml
   push:
     branches:
       - security/remediate-dependency-vulnerabilities
@@ -8,23 +15,22 @@ on:
       - package.json
       - pnpm-lock.yaml
       - .github/workflows/dependency-remediation.yml
+  workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: dependency-remediation
+  group: dependency-remediation-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  update-and-validate:
+  validate:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - name: Checkout remediation branch
+      - name: Checkout
         uses: actions/checkout@v4
-        with:
-          ref: security/remediate-dependency-vulnerabilities
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
@@ -37,18 +43,8 @@ jobs:
           node-version: 22
           cache: pnpm
 
-      - name: Regenerate lockfile
-        run: pnpm install --no-frozen-lockfile
-
-      - name: Commit regenerated lockfile
-        run: |
-          if ! git diff --quiet -- package.json pnpm-lock.yaml; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add package.json pnpm-lock.yaml
-            git commit -m "fix(security): regenerate lockfile with patched dependencies"
-            git push origin HEAD:security/remediate-dependency-vulnerabilities
-          fi
+      - name: Install dependencies from committed lockfile
+        run: pnpm install --frozen-lockfile
 
       - name: Type check
         run: pnpm check
