@@ -11,10 +11,11 @@ for command in k3d docker kubectl; do
   fi
 done
 
-if ! k3d cluster list --no-headers | awk '{print $1}' | grep -Fxq "$CLUSTER_NAME"; then
+if ! k3d cluster list | awk 'NR > 1 {print $1}' | grep -Fxq "$CLUSTER_NAME"; then
   k3d cluster create "$CLUSTER_NAME" --agents 1 --wait
 fi
 
+kubectl config use-context "k3d-$CLUSTER_NAME"
 docker build -f Dockerfile.k3d -t "$IMAGE_NAME" .
 k3d image import "$IMAGE_NAME" --cluster "$CLUSTER_NAME"
 kubectl apply -k k8s/overlays/k3d-dev
