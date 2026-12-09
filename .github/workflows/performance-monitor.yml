@@ -39,6 +39,30 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Validate k3d Kubernetes manifests
+        shell: bash
+        run: |
+          set -euo pipefail
+          kubectl_version="v1.32.2"
+          curl -fsSLo /tmp/kubectl "https://dl.k8s.io/release/${kubectl_version}/bin/linux/amd64/kubectl"
+          curl -fsSLo /tmp/kubectl.sha256 "https://dl.k8s.io/release/${kubectl_version}/bin/linux/amd64/kubectl.sha256"
+          echo "$(cat /tmp/kubectl.sha256)  /tmp/kubectl" | sha256sum --check
+          mkdir -p "$HOME/.local/bin"
+          install -m 0755 /tmp/kubectl "$HOME/.local/bin/kubectl"
+          export PATH="$HOME/.local/bin:$PATH"
+          kubectl kustomize k8s/overlays/k3d-dev > /tmp/deskflow-k3d-rendered.yaml
+          grep -q 'kind: NetworkPolicy' /tmp/deskflow-k3d-rendered.yaml
+          grep -q 'runAsNonRoot: true' /tmp/deskflow-k3d-rendered.yaml
+          grep -q 'automountServiceAccountToken: false' /tmp/deskflow-k3d-rendered.yaml
+          grep -q 'allowPrivilegeEscalation: false' /tmp/deskflow-k3d-rendered.yaml
+          grep -q 'LOCAL_DEV_AUTH' /tmp/deskflow-k3d-rendered.yaml
+          grep -q 'file:/data/deskflow.db' /tmp/deskflow-k3d-rendered.yaml
+          if grep -Eq 'image: .*(latest|REPLACE_ME)' /tmp/deskflow-k3d-rendered.yaml; then
+            echo "Mutable or placeholder container image found in k3d manifests." >&2
+            exit 1
+          fi
+          echo "k3d manifests rendered and required security/persistence settings verified."
+
       - name: Type check
         run: pnpm run check
 
@@ -66,8 +90,8 @@ jobs:
           set -euo pipefail
           asset_dir="dist/client/assets"
           test -d "$asset_dir" || { echo "Build assets directory not found: $asset_dir"; exit 1; }
-          total_bytes=$(find "$asset_dir" -type f -printf '%s\n' | awk '{sum += $1} END {print sum+0}')
-          largest_js_bytes=$(find "$asset_dir" -type f -name '*.js' -printf '%s\n' | sort -nr | head -n 1)
+          total_bytes=$(find "$asset_dir" -type f -printf '%s\\n' | awk '{sum += $1} END {print sum+0}')
+          largest_js_bytes=$(find "$asset_dir" -type f -name '*.js' -printf '%s\\n' | sort -nr | head -n 1)
           largest_js_bytes=${largest_js_bytes:-0}
           total_mib=$(awk -v n="$total_bytes" 'BEGIN {printf "%.2f", n/1048576}')
           largest_js_kib=$(awk -v n="$largest_js_bytes" 'BEGIN {printf "%.2f", n/1024}')
