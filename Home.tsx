@@ -17,7 +17,7 @@ import {
   UserRound,
   X,
 } from "lucide-react";
-import { FormEvent, lazy, Suspense, useMemo, useState } from "react";
+import { FormEvent, lazy, Suspense, useState } from "react";
 import { toast } from "sonner";
 
 const TicketAnalytics = lazy(() => import("@/components/TicketAnalytics"));
@@ -43,6 +43,11 @@ const priorityClass = {
   critical: "bg-red-50 text-red-700",
 } as const;
 
+
+function toDateTimeLocal(date: Date) {
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
 
 function formatDate(date: Date | string) {
   return new Intl.DateTimeFormat("pt-BR", {
@@ -94,7 +99,7 @@ function NewTicket({ onClose }: { onClose: () => void }) {
   const [category, setCategory] = useState("Operação");
   const [priority, setPriority] = useState<keyof typeof priorityLabels>("medium");
   const [dueAt, setDueAt] = useState(() =>
-    new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 16),
+    toDateTimeLocal(new Date(Date.now() + 24 * 60 * 60 * 1000)),
   );
   const [assigneeId, setAssigneeId] = useState("");
   const create = trpc.ticket.create.useMutation({
@@ -102,6 +107,7 @@ function NewTicket({ onClose }: { onClose: () => void }) {
       toast.success("Chamado criado na fila");
       utils.ticket.list.invalidate();
       utils.ticket.summary.invalidate();
+      utils.ticket.analytics.invalidate();
       onClose();
     },
     onError: error => toast.error(error.message),
@@ -204,11 +210,12 @@ export default function Home() {
       toast.success("Chamado atualizado");
       tickets.refetch();
       summary.refetch();
+      analytics.refetch();
       if (selectedId) detail.refetch();
     },
     onError: error => toast.error(error.message),
   });
-  const selected = useMemo(() => tickets.data?.find(ticket => ticket.id === selectedId), [tickets.data, selectedId]);
+  const selected = detail.data?.ticket;
 
   return (
     <DashboardLayout>
@@ -274,10 +281,10 @@ export default function Home() {
             <Card className="h-fit border-slate-200/80 shadow-[0_8px_30px_rgba(18,59,74,0.04)]">
               <CardHeader><CardTitle className="text-lg text-[#123B4A]">Detalhe do chamado</CardTitle><p className="mt-1 text-sm text-slate-500">Selecione um item da fila para acompanhar o contexto.</p></CardHeader>
               <CardContent>
-                {selected && detail.isLoading && <div className="flex items-center gap-3 py-12 text-sm text-slate-500"><RefreshCw className="h-4 w-4 animate-spin" /> Carregando o histórico…</div>}
-                {selected && detail.isError && <div className="py-12 text-sm text-red-700" role="alert">Não foi possível carregar o detalhe. <button className="underline" onClick={() => detail.refetch()}>Tentar novamente</button></div>}
+                {selectedId !== null && detail.isLoading && <div className="flex items-center gap-3 py-12 text-sm text-slate-500"><RefreshCw className="h-4 w-4 animate-spin" /> Carregando o histórico…</div>}
+                {selectedId !== null && detail.isError && <div className="py-12 text-sm text-red-700" role="alert">Não foi possível carregar o detalhe. <button className="underline" onClick={() => detail.refetch()}>Tentar novamente</button></div>}
                 {selected && !detail.isLoading && !detail.isError && detail.data && <div className="space-y-5"><div><p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">#{selected.id} · {selected.category}</p><h2 className="mt-2 text-xl font-semibold leading-tight text-[#123B4A]">{selected.title}</h2><p className="mt-3 text-sm leading-6 text-slate-600">{selected.description}</p></div><div className="grid grid-cols-2 gap-3"><label className="text-xs font-semibold uppercase tracking-wide text-slate-500">Status<select className="mt-2 h-9 w-full rounded-md border border-slate-200 bg-white px-2 text-sm font-normal text-slate-700" value={selected.status} disabled={update.isPending} onChange={event => update.mutate({ id: selected.id, status: event.target.value as "new" | "in_progress" | "waiting" | "resolved" })}>{Object.entries(statusLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label><label className="text-xs font-semibold uppercase tracking-wide text-slate-500">Prioridade<select className="mt-2 h-9 w-full rounded-md border border-slate-200 bg-white px-2 text-sm font-normal text-slate-700" value={selected.priority} disabled={update.isPending} onChange={event => update.mutate({ id: selected.id, priority: event.target.value as "low" | "medium" | "high" | "critical" })}>{Object.entries(priorityLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label><label className="text-xs font-semibold uppercase tracking-wide text-slate-500">Responsável<select className="mt-2 h-9 w-full rounded-md border border-slate-200 bg-white px-2 text-sm font-normal text-slate-700" value={selected.assigneeId?.toString() ?? ""} disabled={update.isPending || assignees.isLoading} onChange={event => update.mutate({ id: selected.id, assigneeId: event.target.value ? Number(event.target.value) : null })}><option value="">Sem responsável</option>{assignees.data?.map(person => <option key={person.id} value={person.id}>{person.name || person.email || `Pessoa ${person.id}`}</option>)}</select></label><div><p className="text-xs font-semibold uppercase tracking-wide text-slate-500">SLA</p><p className={`mt-3 text-sm font-medium ${isOverdue(selected.dueAt, selected.status) ? "text-red-600" : "text-slate-700"}`}>{formatDate(selected.dueAt)}</p></div></div><div><p className="mb-3 text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">Histórico</p><div className="space-y-3 border-l border-slate-200 pl-4">{detail.data.activities.map(activity => <div key={activity.id} className="relative"><span className="absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-[#E6A23C]" /><p className="text-sm text-slate-700">{activity.message}</p><p className="mt-0.5 text-xs text-slate-400">{formatDate(activity.createdAt)}</p></div>)}</div></div></div>}
-                {!selected && <div className="flex flex-col items-center py-12 text-center text-slate-400"><UserRound className="mb-3 h-7 w-7" /><p className="text-sm">Escolha um chamado para ver o histórico.</p></div>}
+                {selectedId === null && <div className="flex flex-col items-center py-12 text-center text-slate-400"><UserRound className="mb-3 h-7 w-7" /><p className="text-sm">Escolha um chamado para ver o histórico.</p></div>}
               </CardContent>
             </Card>
           </div>
