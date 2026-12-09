@@ -1,6 +1,6 @@
 # DeskFlow no Kubernetes local (k3d)
 
-Este overlay é exclusivo para desenvolvimento local. Ele não representa uma configuração de produção: a autenticação OAuth de produção ainda precisa ser implementada e validada antes de qualquer publicação externa.
+Este overlay é exclusivo para desenvolvimento local. O DeskFlow compartilha o cluster k3d `loja-roupas-local` com o backend e o dashboard da loja, mantendo seus recursos isolados no namespace `deskflow-local`. Ele não representa uma configuração de produção: a autenticação OAuth de produção ainda precisa ser implementada e validada antes de qualquer publicação externa.
 
 ## Requisitos
 
@@ -15,10 +15,10 @@ Na raiz do repositório:
 
 ```sh
 sh scripts/k3d-up.sh
-kubectl port-forward -n deskflow-local svc/deskflow 3000:3000
+kubectl port-forward -n deskflow-local svc/deskflow 3001:3000
 ```
 
-Acesse `http://localhost:3000`. A autenticação local de desenvolvimento é habilitada somente no namespace isolado e o Service é ClusterIP; não crie Ingress, LoadBalancer ou NodePort para este overlay.
+Acesse `http://localhost:3001`. A autenticação local de desenvolvimento é habilitada somente no namespace isolado e o Service é ClusterIP; não crie Ingress, LoadBalancer ou NodePort para este overlay.
 
 ## Verificações e monitoramento
 
@@ -30,7 +30,7 @@ kubectl get pods -o wide -n deskflow-local
 # Opcional: requer Metrics Server instalado no cluster.
 kubectl top pod -n deskflow-local
 kubectl get events -n deskflow-local --sort-by=.lastTimestamp
-kubectl port-forward -n deskflow-local svc/deskflow 3000:3000
+kubectl port-forward -n deskflow-local svc/deskflow 3001:3000
 ```
 
 - `/api/health`: liveness da aplicação.
@@ -47,10 +47,10 @@ O Pod não recebe token de ServiceAccount, executa como usuário não-root, usa 
 
 ## Remover o cluster
 
-A remoção é destrutiva e apaga os dados persistidos no cluster. Execute somente quando desejar descartar o ambiente e seus dados:
+Para remover somente o DeskFlow sem afetar a loja de roupas, apague apenas seu namespace. Isso também remove o PVC e os dados locais do DeskFlow:
 
 ```sh
-k3d cluster delete deskflow-local
+kubectl delete namespace deskflow-local
 ```
 
-Os manifests não provisionam infraestrutura paga nem publicam imagens em registry.
+Para remover o cluster compartilhado inteiro (incluindo API, PostgreSQL e dashboard da loja), use `k3d cluster delete loja-roupas-local` somente quando desejar apagar todos esses ambientes. Os manifests não provisionam infraestrutura paga nem publicam imagens em registry.
