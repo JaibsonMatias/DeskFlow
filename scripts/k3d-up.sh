@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 set -eu
 
-CLUSTER_NAME="${K3D_CLUSTER_NAME:-deskflow-local}"
+CLUSTER_NAME="${K3D_CLUSTER_NAME:-loja-roupas-local}"
 IMAGE_NAME="${DESKFLOW_IMAGE:-deskflow:local}"
 
 for command in k3d docker kubectl; do
@@ -22,5 +22,5 @@ kubectl apply -k k8s/overlays/k3d-dev
 kubectl rollout status deployment/deskflow -n deskflow-local --timeout=180s
 
 printf '\nDeskFlow is ready. In another terminal run:\n'
-printf 'kubectl port-forward -n deskflow-local svc/deskflow 3000:3000\n'
-printf 'Then open http://localhost:3000\n'
+printf 'kubectl port-forward -n deskflow-local svc/deskflow 3001:3000\n'
+printf 'Then open http://localhost:3001\n'
