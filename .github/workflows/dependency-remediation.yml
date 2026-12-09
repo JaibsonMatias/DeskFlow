@@ -49,9 +49,6 @@ jobs:
       - name: Production build
         run: pnpm build
 
-      - name: Security audit
-        run: pnpm audit --audit-level moderate
-
       - name: Commit regenerated lockfile
         run: |
           if ! git diff --quiet -- package.json pnpm-lock.yaml; then
@@ -61,3 +58,7 @@ jobs:
             git commit -m "fix(security): regenerate lockfile with patched dependencies"
             git push origin HEAD:security/remediate-dependency-vulnerabilities
           fi
+
+      - name: Security audit
+        run: pnpm audit --audit-level moderate
+
