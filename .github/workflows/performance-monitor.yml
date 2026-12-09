@@ -90,8 +90,8 @@ jobs:
           set -euo pipefail
           asset_dir="dist/client/assets"
           test -d "$asset_dir" || { echo "Build assets directory not found: $asset_dir"; exit 1; }
-          total_bytes=$(find "$asset_dir" -type f -printf '%s\\n' | awk '{sum += $1} END {print sum+0}')
-          largest_js_bytes=$(find "$asset_dir" -type f -name '*.js' -printf '%s\\n' | sort -nr | head -n 1)
+          total_bytes=$(find "$asset_dir" -type f -printf '%s\n' | awk '{sum += $1} END {print sum+0}')
+          largest_js_bytes=$(find "$asset_dir" -type f -name '*.js' -printf '%s\n' | sort -nr | head -n 1)
           largest_js_bytes=${largest_js_bytes:-0}
           total_mib=$(awk -v n="$total_bytes" 'BEGIN {printf "%.2f", n/1048576}')
           largest_js_kib=$(awk -v n="$largest_js_bytes" 'BEGIN {printf "%.2f", n/1024}')
