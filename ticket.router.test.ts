@@ -100,10 +100,37 @@ describe("ticket procedures", () => {
     expect(dbMocks.createTicket).not.toHaveBeenCalled();
   });
 
+  it("rejects an SLA deadline that is already in the past", async () => {
+    const caller = appRouter.createCaller(createContext());
+
+    await expect(caller.ticket.create({
+      title: "Prazo expirado",
+      description: "O prazo informado já passou.",
+      category: "Operação",
+      priority: "medium",
+      dueAt: new Date(Date.now() - 60_000),
+    })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    expect(dbMocks.createTicket).not.toHaveBeenCalled();
+  });
+
+
+  it("rejects an invalid SLA date before touching persistence", async () => {
+    const caller = appRouter.createCaller(createContext());
+
+    await expect(caller.ticket.create({
+      title: "Data inválida",
+      description: "O valor de prazo não representa uma data.",
+      category: "Operação",
+      priority: "medium",
+      dueAt: new Date("invalid-date"),
+    })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    expect(dbMocks.createTicket).not.toHaveBeenCalled();
+  });
+
   it("creates a ticket with the authenticated actor and assignment", async () => {
     dbMocks.createTicket.mockResolvedValue(41);
     const caller = appRouter.createCaller(createContext());
-    const dueAt = new Date("2026-12-10T12:00:00.000Z");
+    const dueAt = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000);
 
     const result = await caller.ticket.create({
       title: "Pedido não aparece no estoque",
@@ -128,12 +155,32 @@ describe("ticket procedures", () => {
     );
   });
 
+  it("rejects updates without any changed field", async () => {
+    const caller = appRouter.createCaller(createContext());
+
+    await expect(caller.ticket.update({ id: 41 })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    expect(dbMocks.getTicket).not.toHaveBeenCalled();
+    expect(dbMocks.updateTicket).not.toHaveBeenCalled();
+  });
+
+  it("returns not found instead of writing history for a missing ticket", async () => {
+    dbMocks.getTicket.mockResolvedValue(null);
+    const caller = appRouter.createCaller(createContext());
+
+    await expect(caller.ticket.update({ id: 404, status: "resolved" })).rejects.toMatchObject({
+      code: "NOT_FOUND",
+    });
+    expect(dbMocks.updateTicket).not.toHaveBeenCalled();
+  });
+
   it("updates assignment and records the authenticated actor", async () => {
+    dbMocks.getTicket.mockResolvedValue({ ticket: { id: 41 }, activities: [] });
     dbMocks.updateTicket.mockResolvedValue(undefined);
     const caller = appRouter.createCaller(createContext());
 
     await caller.ticket.update({ id: 41, status: "in_progress", assigneeId: 12 });
 
+    expect(dbMocks.getTicket).toHaveBeenCalledWith(41);
     expect(dbMocks.updateTicket).toHaveBeenCalledWith(
       41,
       { status: "in_progress", assigneeId: 12 },
