@@ -1,14 +1,19 @@
 import { createClient } from "@libsql/client";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 describe("database query indexes", () => {
   const client = createClient({ url: "file::memory:" });
 
   beforeAll(async () => {
-    const migration = await readFile(new URL("./drizzle/0000_init.sql", import.meta.url), "utf8");
-    for (const statement of migration.split(";").map(part => part.trim()).filter(Boolean)) {
-      await client.execute(statement);
+    const migrationFiles = (await readdir(new URL("./drizzle/", import.meta.url)))
+      .filter(file => /^\\d+.*\\.sql$/.test(file))
+      .sort();
+    for (const file of migrationFiles) {
+      const migration = await readFile(new URL(`./drizzle/${file}`, import.meta.url), "utf8");
+      for (const statement of migration.split(";").map(part => part.trim()).filter(Boolean)) {
+        await client.execute(statement);
+      }
     }
   });
 
