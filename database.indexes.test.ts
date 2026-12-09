@@ -7,7 +7,7 @@ describe("database query indexes", () => {
 
   beforeAll(async () => {
     const migrationFiles = (await readdir(new URL("./drizzle/", import.meta.url)))
-      .filter(file => /^\\d+.*\\.sql$/.test(file))
+      .filter(file => /^\d+.*\.sql$/.test(file))
       .sort();
     for (const file of migrationFiles) {
       const migration = await readFile(new URL(`./drizzle/${file}`, import.meta.url), "utf8");
