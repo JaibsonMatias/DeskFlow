@@ -1,0 +1,85 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deskflow
+  namespace: deskflow-local
+  labels:
+    app.kubernetes.io/name: deskflow
+spec:
+  # SQLite is stored on a single-writer persistent volume; do not scale horizontally.
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: deskflow
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: deskflow
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: deskflow
+          image: deskflow:local
+          imagePullPolicy: Never
+          ports:
+            - name: http
+              containerPort: 3000
+          env:
+            - name: NODE_ENV
+              value: development
+            - name: LOCAL_DEV_AUTH
+              value: "true"
+            - name: HOST
+              value: 0.0.0.0
+            - name: PORT
+              value: "3000"
+            - name: DATABASE_URL
+              value: file:/data/deskflow.db
+          readinessProbe:
+            httpGet:
+              path: /api/ready
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 6
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 20
+            timeoutSeconds: 3
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: database
+              mountPath: /data
+            - name: vite-cache
+              mountPath: /app/node_modules/.vite
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: database
+          persistentVolumeClaim:
+            claimName: deskflow-data
+        - name: vite-cache
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}

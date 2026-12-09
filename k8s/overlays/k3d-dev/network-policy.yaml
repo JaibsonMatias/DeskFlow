@@ -1,0 +1,19 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: deskflow-ingress
+  namespace: deskflow-local
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: deskflow
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: deskflow-local
+      ports:
+        - protocol: TCP
+          port: 3000

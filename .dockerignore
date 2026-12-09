@@ -1,0 +1,11 @@
+.git
+node_modules
+dist
+coverage
+.env
+.env.*
+!.env.example
+deskflow.db
+deskflow.db-shm
+deskflow.db-wal
+*.log
