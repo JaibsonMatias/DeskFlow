@@ -60,10 +60,10 @@ Requisitos adicionais: Docker, k3d e kubectl.
 
 ```bash
 sh scripts/k3d-up.sh
-kubectl port-forward -n deskflow-local svc/deskflow 3000:3000
+kubectl port-forward -n deskflow-local svc/deskflow 3001:3000
 ```
 
-Depois, acesse [http://localhost:3000](http://localhost:3000). O ambiente local expõe endpoints de diagnóstico:
+Depois, acesse [http://localhost:3001](http://localhost:3001). O DeskFlow compartilha o cluster k3d `loja-roupas-local` com o backend e o dashboard da loja, mas permanece isolado no namespace `deskflow-local`. O ambiente local expõe endpoints de diagnóstico:
 
 - `GET /api/health` — liveness.
 - `GET /api/ready` — readiness com verificação do banco.
