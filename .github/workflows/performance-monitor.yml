@@ -1,0 +1,119 @@
+name: DeskFlow CI & Performance Monitor
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: "23 7 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deskflow-performance-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality-and-performance:
+    name: Quality, tests and frontend performance
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.18.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Type check
+        run: pnpm run check
+
+      - name: Unit tests
+        run: pnpm test
+
+      - name: Build and measure duration
+        shell: bash
+        run: |
+          set -euo pipefail
+          start_time=$(date +%s)
+          pnpm run build
+          end_time=$(date +%s)
+          duration=$((end_time - start_time))
+          echo "Build duration: ${duration}s"
+          echo "BUILD_DURATION_SECONDS=${duration}" >> "$GITHUB_ENV"
+          if [ "$duration" -gt 600 ]; then
+            echo "Build exceeded the 600-second budget."
+            exit 1
+          fi
+
+      - name: Check frontend bundle budgets
+        shell: bash
+        run: |
+          set -euo pipefail
+          asset_dir="dist/client/assets"
+          test -d "$asset_dir" || { echo "Build assets directory not found: $asset_dir"; exit 1; }
+          total_bytes=$(find "$asset_dir" -type f -printf '%s\n' | awk '{sum += $1} END {print sum+0}')
+          largest_js_bytes=$(find "$asset_dir" -type f -name '*.js' -printf '%s\n' | sort -nr | head -n 1)
+          largest_js_bytes=${largest_js_bytes:-0}
+          total_mib=$(awk -v n="$total_bytes" 'BEGIN {printf "%.2f", n/1048576}')
+          largest_js_kib=$(awk -v n="$largest_js_bytes" 'BEGIN {printf "%.2f", n/1024}')
+          echo "Total frontend assets: ${total_mib} MiB"
+          echo "Largest JavaScript file: ${largest_js_kib} KiB"
+          echo "TOTAL_ASSET_BYTES=${total_bytes}" >> "$GITHUB_ENV"
+          echo "LARGEST_JS_BYTES=${largest_js_bytes}" >> "$GITHUB_ENV"
+          if [ "$total_bytes" -gt 31457280 ]; then
+            echo "Frontend assets exceed the 30 MiB budget."
+            exit 1
+          fi
+          if [ "$largest_js_bytes" -gt 1572864 ]; then
+            echo "A JavaScript file exceeds the 1.5 MiB budget."
+            exit 1
+          fi
+
+      - name: Run Lighthouse CI
+        run: npx --yes @lhci/cli@0.15.1 autorun --config=./lighthouserc.json
+
+      - name: Generate performance report
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p performance-report
+          {
+            echo "# DeskFlow performance report"
+            echo
+            echo "- Commit: ${GITHUB_SHA}"
+            echo "- Event: ${GITHUB_EVENT_NAME}"
+            echo "- Build duration (seconds): ${BUILD_DURATION_SECONDS:-not completed}"
+            echo "- Total frontend assets (bytes): ${TOTAL_ASSET_BYTES:-not measured}"
+            echo "- Largest JavaScript file (bytes): ${LARGEST_JS_BYTES:-not measured}"
+            echo "- Lighthouse CI: see the uploaded .lighthouseci artifact data"
+          } > performance-report/summary.md
+          if [ -d dist/client ]; then
+            du -ah dist/client | sort -h | tail -n 30 > performance-report/build-sizes.txt
+          fi
+
+      - name: Upload performance evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: deskflow-performance-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            performance-report/
+            .lighthouseci/
+            dist/client/
+          if-no-files-found: warn
+          retention-days: 30
