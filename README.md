@@ -1,5 +1,7 @@
 # DeskFlow — Gestão de chamados e SLA
 
+[![Validação Kubernetes](https://github.com/JaibsonMatias/DeskFlow/actions/workflows/kubernetes-validation.yml/badge.svg)](https://github.com/JaibsonMatias/DeskFlow/actions/workflows/kubernetes-validation.yml) [![CodeQL](https://github.com/JaibsonMatias/DeskFlow/actions/workflows/codeql.yml/badge.svg)](https://github.com/JaibsonMatias/DeskFlow/actions/workflows/codeql.yml)
+
 DeskFlow é uma aplicação web para organizar o atendimento de equipes de suporte. O fluxo central cobre abertura e triagem de chamados, acompanhamento de prioridade e responsável, prazos de SLA e histórico das alterações.
 
 > **Estado do projeto:** aplicação em desenvolvimento, com ambiente local e validações automatizadas. A autenticação OAuth de produção ainda não está configurada; não implante o serviço em produção até concluir essa integração.
