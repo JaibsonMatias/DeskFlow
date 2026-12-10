@@ -66,6 +66,7 @@ spec:
               memory: 1Gi
           securityContext:
             allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
             capabilities:
               drop: ["ALL"]
           volumeMounts:
@@ -80,6 +81,8 @@ spec:
           persistentVolumeClaim:
             claimName: deskflow-data
         - name: vite-cache
-          emptyDir: {}
+          emptyDir:
+            sizeLimit: 256Mi
         - name: tmp
-          emptyDir: {}
+          emptyDir:
+            sizeLimit: 128Mi
