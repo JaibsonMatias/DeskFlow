@@ -41,7 +41,7 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-      - uses: azure/setup-kubectl@v4
+      - uses: azure/setup-kubectl@v5
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Type check
