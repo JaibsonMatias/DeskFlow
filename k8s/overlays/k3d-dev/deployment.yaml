@@ -74,6 +74,8 @@ spec:
               mountPath: /data
             - name: vite-cache
               mountPath: /app/node_modules/.vite
+            - name: vite-temp
+              mountPath: /app/node_modules/.vite-temp
             - name: tmp
               mountPath: /tmp
       volumes:
@@ -83,6 +85,9 @@ spec:
         - name: vite-cache
           emptyDir:
             sizeLimit: 256Mi
+        - name: vite-temp
+          emptyDir:
+            sizeLimit: 64Mi
         - name: tmp
           emptyDir:
             sizeLimit: 128Mi
