@@ -59,7 +59,9 @@ jobs:
           grep -q 'kind: NetworkPolicy' /tmp/deskflow-k3d.yaml
           grep -q 'LOCAL_DEV_AUTH' /tmp/deskflow-k3d.yaml
           grep -q 'readOnlyRootFilesystem: true' /tmp/deskflow-k3d.yaml
+          grep -q 'mountPath: /app/node_modules/.vite-temp' /tmp/deskflow-k3d.yaml
           grep -q 'sizeLimit: 256Mi' /tmp/deskflow-k3d.yaml
+          grep -q 'sizeLimit: 64Mi' /tmp/deskflow-k3d.yaml
           grep -q 'sizeLimit: 128Mi' /tmp/deskflow-k3d.yaml
       - name: Build local image
         run: docker build -f Dockerfile.k3d -t deskflow:ci .
@@ -71,6 +73,7 @@ jobs:
             --read-only \
             --tmpfs /data:rw,noexec,nosuid,size=128m,uid=1000,gid=1000,mode=0750 \
             --tmpfs /app/node_modules/.vite:rw,noexec,nosuid,size=256m,uid=1000,gid=1000,mode=0750 \
+            --tmpfs /app/node_modules/.vite-temp:rw,noexec,nosuid,size=64m,uid=1000,gid=1000,mode=0750 \
             --tmpfs /tmp:rw,noexec,nosuid,size=128m,uid=1000,gid=1000,mode=1777 \
             -p 127.0.0.1:3000:3000 \
             deskflow:ci
