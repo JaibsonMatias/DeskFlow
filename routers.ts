@@ -42,11 +42,11 @@ export const appRouter = router({
       }),
     ).mutation(async ({ ctx, input }) => {
       const { id, ...changes } = input;
-      const current = await getTicket(id);
-      if (!current) throw new TRPCError({ code: "NOT_FOUND", message: "Chamado não encontrado." });
       const changed = Object.entries(changes).filter(([, value]) => value !== undefined);
       const message = `Atualizado: ${changed.map(([key, value]) => `${key} → ${value ?? "sem responsável"}`).join(", ")}`;
-      return updateTicket(id, changes, { actorId: ctx.user.id, kind: "note", message });
+      const updated = await updateTicket(id, changes, { actorId: ctx.user.id, kind: "note", message });
+      if (!updated) throw new TRPCError({ code: "NOT_FOUND", message: "Chamado não encontrado." });
+      return { success: true };
     }),
   }),
 });
