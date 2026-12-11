@@ -16,7 +16,7 @@ export const appRouter = router({
     summary: protectedProcedure.query(() => getTicketSummary()),
     analytics: protectedProcedure.query(() => getTicketAnalytics()),
     assignees: protectedProcedure.query(() => listUsers()),
-    list: protectedProcedure.input(z.object({ search: z.string().trim().max(100).optional(), status: status.optional(), priority: priority.optional(), assigneeId: z.number().int().positive().optional(), order: z.enum(["due", "recent"]).default("due") })).query(({ input }) => listTickets(input)),
+    list: protectedProcedure.input(z.object({ search: z.string().trim().max(100).optional(), status: status.optional(), priority: priority.optional(), assigneeId: z.number().int().positive().optional(), order: z.enum(["due", "recent"]).default("due"), page: z.number().int().positive().default(1), pageSize: z.number().int().min(1).max(100).default(25) })).query(({ input }) => listTickets(input)),
     byId: protectedProcedure.input(z.object({ id: ticketId })).query(({ input }) => getTicket(input.id)),
     create: protectedProcedure.input(
       z.object({

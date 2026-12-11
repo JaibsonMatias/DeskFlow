@@ -47,10 +47,10 @@ describe("ticket procedures", () => {
   });
 
   it("forwards validated filters including assignee and ordering", async () => {
-    dbMocks.listTickets.mockResolvedValue([]);
+    dbMocks.listTickets.mockResolvedValue({ items: [], total: 0, page: 2, pageSize: 10, totalPages: 0 });
     const caller = appRouter.createCaller(createContext());
 
-    await caller.ticket.list({ search: " estoque ", status: "waiting", priority: "high", assigneeId: 12, order: "recent" });
+    await caller.ticket.list({ search: " estoque ", status: "waiting", priority: "high", assigneeId: 12, order: "recent", page: 2, pageSize: 10 });
 
     expect(dbMocks.listTickets).toHaveBeenCalledWith({
       search: "estoque",
@@ -58,7 +58,18 @@ describe("ticket procedures", () => {
       priority: "high",
       assigneeId: 12,
       order: "recent",
+      page: 2,
+      pageSize: 10,
     });
+  });
+
+  it("applies safe pagination defaults and rejects oversized pages", async () => {
+    dbMocks.listTickets.mockResolvedValue({ items: [], total: 0, page: 1, pageSize: 25, totalPages: 0 });
+    const caller = appRouter.createCaller(createContext());
+
+    await caller.ticket.list({});
+    expect(dbMocks.listTickets).toHaveBeenCalledWith({ order: "due", page: 1, pageSize: 25 });
+    await expect(caller.ticket.list({ pageSize: 101 })).rejects.toMatchObject({ code: "BAD_REQUEST" });
   });
 
   it("returns operational analytics only to authenticated users", async () => {
