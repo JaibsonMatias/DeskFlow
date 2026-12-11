@@ -23,14 +23,24 @@ export async function upsertUser(user: UserInsert): Promise<void> {
 }
 export async function getUserByOpenId(openId: string) { const db = await getDb(); if (!db) return undefined; const rows = await db.select().from(users).where(eq(users.openId, openId)).limit(1); return rows[0]; }
 export async function listUsers() { const db = await getDb(); if (!db) return []; return db.select({ id: users.id, name: users.name, email: users.email }).from(users).orderBy(asc(users.name)); }
-export async function listTickets(filters: { search?: string; status?: Ticket["status"]; priority?: Ticket["priority"]; assigneeId?: number; order?: "due" | "recent" }) {
-  const db = await getDb(); if (!db) return [];
+export async function listTickets(filters: { search?: string; status?: Ticket["status"]; priority?: Ticket["priority"]; assigneeId?: number; order?: "due" | "recent"; page: number; pageSize: number }) {
+  const { page, pageSize } = filters;
+  const empty = { items: [] as Ticket[], total: 0, page, pageSize, totalPages: 0 };
+  const db = await getDb(); if (!db) return empty;
   const clauses = [];
   if (filters.search) clauses.push(or(sql`${tickets.title} like ${`%${filters.search}%`}`, sql`${tickets.description} like ${`%${filters.search}%`}`));
   if (filters.status) clauses.push(eq(tickets.status, filters.status));
   if (filters.priority) clauses.push(eq(tickets.priority, filters.priority));
   if (filters.assigneeId) clauses.push(eq(tickets.assigneeId, filters.assigneeId));
-  return db.select().from(tickets).where(clauses.length ? and(...clauses) : undefined).orderBy(filters.order === "recent" ? desc(tickets.updatedAt) : asc(tickets.dueAt));
+  const where = clauses.length ? and(...clauses) : undefined;
+  const [items, countRows] = await Promise.all([
+    db.select().from(tickets).where(where)
+      .orderBy(filters.order === "recent" ? desc(tickets.updatedAt) : asc(tickets.dueAt), desc(tickets.id))
+      .limit(pageSize).offset((page - 1) * pageSize),
+    db.select({ count: sql<number>`count(*)` }).from(tickets).where(where),
+  ]);
+  const total = Number(countRows[0]?.count ?? 0);
+  return { items, total, page, pageSize, totalPages: Math.ceil(total / pageSize) };
 }
 export async function getTicket(id: number) { const db = await getDb(); if (!db) return null; const ticketRows = await db.select().from(tickets).where(eq(tickets.id, id)).limit(1); if (!ticketRows[0]) return null; const activities = await db.select().from(ticketActivities).where(eq(ticketActivities.ticketId, id)).orderBy(desc(ticketActivities.createdAt)); return { ticket: ticketRows[0], activities }; }
 export async function getTicketSummary() { const db = await getDb(); if (!db) return { open: 0, inProgress: 0, dueSoon: 0, overdue: 0 }; const now = new Date(); const soon = new Date(now.getTime() + 24 * 60 * 60 * 1000); const [open, inProgress, dueSoon, overdue] = await Promise.all([db.select({ count: sql<number>`count(*)` }).from(tickets).where(or(eq(tickets.status, "new"), eq(tickets.status, "waiting"))), db.select({ count: sql<number>`count(*)` }).from(tickets).where(eq(tickets.status, "in_progress")), db.select({ count: sql<number>`count(*)` }).from(tickets).where(and(lt(tickets.dueAt, soon), gte(tickets.dueAt, now), sql`${tickets.status} <> 'resolved'`)), db.select({ count: sql<number>`count(*)` }).from(tickets).where(and(lt(tickets.dueAt, now), sql`${tickets.status} <> 'resolved'`))]); return { open: Number(open[0]?.count ?? 0), inProgress: Number(inProgress[0]?.count ?? 0), dueSoon: Number(dueSoon[0]?.count ?? 0), overdue: Number(overdue[0]?.count ?? 0) }; }
