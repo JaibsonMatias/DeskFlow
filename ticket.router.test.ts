@@ -72,6 +72,15 @@ describe("ticket procedures", () => {
     await expect(caller.ticket.list({ pageSize: 101 })).rejects.toMatchObject({ code: "BAD_REQUEST" });
   });
 
+  it("applies safe activity pagination defaults and rejects oversized pages", async () => {
+    dbMocks.getTicket.mockResolvedValue({ ticket: { id: 41 }, activities: [], activityTotal: 0, activityPage: 1, activityPageSize: 10, activityTotalPages: 0 });
+    const caller = appRouter.createCaller(createContext());
+
+    await caller.ticket.byId({ id: 41 });
+    expect(dbMocks.getTicket).toHaveBeenCalledWith(41, 1, 10);
+    await expect(caller.ticket.byId({ id: 41, pageSize: 51 })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  });
+
   it("returns operational analytics only to authenticated users", async () => {
     const analytics = {
       total: 4,
