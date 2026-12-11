@@ -17,7 +17,8 @@ if (process.env.NODE_ENV === "production") {
   throw new Error("This local setup does not include production OAuth authentication.");
 }
 
-app.use(express.json());
+app.disable("x-powered-by");
+app.use(express.json({ limit: "1mb", strict: true }));
 app.use((req, _res, next) => {
   if (req.path !== "/api/metrics") httpRequestsTotal += 1;
   next();
