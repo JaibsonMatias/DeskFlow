@@ -165,7 +165,7 @@ function NewTicket({ onClose }: { onClose: () => void }) {
             </label>
             <label className="grid gap-1.5 text-sm font-medium text-slate-700">
               Responsável
-              <select className="h-9 rounded-md border border-slate-200 bg-white px-3 text-sm" value={assigneeId} onChange={event => { setAssigneeId(event.target.value); setPage(1); }} disabled={assignees.isLoading}>
+              <select className="h-9 rounded-md border border-slate-200 bg-white px-3 text-sm" value={assigneeId} onChange={event => setAssigneeId(event.target.value)} disabled={assignees.isLoading}>
                 <option value="">Sem responsável</option>
                 {assignees.data?.map(person => <option key={person.id} value={person.id}>{person.name || person.email || `Pessoa ${person.id}`}</option>)}
               </select>
@@ -269,7 +269,7 @@ export default function Home() {
                     <div className="relative"><Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" /><Input className="w-56 pl-9" value={search} onChange={event => { setSearch(event.target.value); setPage(1); }} placeholder="Buscar na fila" aria-label="Buscar na fila" /></div>
                     <select className="h-9 rounded-md border border-slate-200 bg-white px-3 text-sm" value={status} onChange={event => { setStatus(event.target.value); setPage(1); }} aria-label="Filtrar por status"><option value="">Todos os status</option>{Object.entries(statusLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select>
                     <select className="h-9 rounded-md border border-slate-200 bg-white px-3 text-sm" value={priority} onChange={event => { setPriority(event.target.value); setPage(1); }} aria-label="Filtrar por prioridade"><option value="">Todas as prioridades</option>{Object.entries(priorityLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select>
-                    <select className="h-9 rounded-md border border-slate-200 bg-white px-3 text-sm" value={assigneeId} onChange={event => setAssigneeId(event.target.value)} aria-label="Filtrar por responsável"><option value="">Todos os responsáveis</option>{assignees.data?.map(person => <option key={person.id} value={person.id}>{person.name || person.email || `Pessoa ${person.id}`}</option>)}</select>
+                    <select className="h-9 rounded-md border border-slate-200 bg-white px-3 text-sm" value={assigneeId} onChange={event => { setAssigneeId(event.target.value); setPage(1); }} aria-label="Filtrar por responsável"><option value="">Todos os responsáveis</option>{assignees.data?.map(person => <option key={person.id} value={person.id}>{person.name || person.email || `Pessoa ${person.id}`}</option>)}</select>
                     <select className="h-9 rounded-md border border-slate-200 bg-white px-3 text-sm" value={order} onChange={event => { setOrder(event.target.value as "due" | "recent"); setPage(1); }} aria-label="Ordenar chamados"><option value="due">Prazo mais próximo</option><option value="recent">Mais recentes</option></select>
                   </div>
                 </div>
