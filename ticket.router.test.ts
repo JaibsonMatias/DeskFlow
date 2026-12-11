@@ -163,24 +163,24 @@ describe("ticket procedures", () => {
     expect(dbMocks.updateTicket).not.toHaveBeenCalled();
   });
 
-  it("returns not found instead of writing history for a missing ticket", async () => {
-    dbMocks.getTicket.mockResolvedValue(null);
+  it("returns not found when the ticket disappears before the atomic update", async () => {
+    dbMocks.updateTicket.mockResolvedValue(false);
     const caller = appRouter.createCaller(createContext());
 
     await expect(caller.ticket.update({ id: 404, status: "resolved" })).rejects.toMatchObject({
       code: "NOT_FOUND",
     });
-    expect(dbMocks.updateTicket).not.toHaveBeenCalled();
+    expect(dbMocks.updateTicket).toHaveBeenCalledOnce();
+    expect(dbMocks.getTicket).not.toHaveBeenCalled();
   });
 
   it("updates assignment and records the authenticated actor", async () => {
-    dbMocks.getTicket.mockResolvedValue({ ticket: { id: 41 }, activities: [] });
-    dbMocks.updateTicket.mockResolvedValue(undefined);
+    dbMocks.updateTicket.mockResolvedValue(true);
     const caller = appRouter.createCaller(createContext());
 
     await caller.ticket.update({ id: 41, status: "in_progress", assigneeId: 12 });
 
-    expect(dbMocks.getTicket).toHaveBeenCalledWith(41);
+    expect(dbMocks.getTicket).not.toHaveBeenCalled();
     expect(dbMocks.updateTicket).toHaveBeenCalledWith(
       41,
       { status: "in_progress", assigneeId: 12 },
